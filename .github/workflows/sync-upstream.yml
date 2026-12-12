@@ -70,7 +70,6 @@ jobs:
         GH_TOKEN: ${{ github.token }}
       run: |
         title="Upstream sync failed: merge conflict"
-        existing=$(gh issue list -R "$GITHUB_REPOSITORY" --state open --search "\"$title\" in:title" --json number -q '.[0].number')
         body="Merging \`SpigotMC/BungeeCord@master\` into \`master\` failed with conflicts. Resolve them locally:
 
         \`\`\`
@@ -79,6 +78,12 @@ jobs:
         \`\`\`
 
         Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+        echo "$body" >> "$GITHUB_STEP_SUMMARY"
+        if [ "$(gh repo view "$GITHUB_REPOSITORY" --json hasIssuesEnabled -q .hasIssuesEnabled)" != "true" ]; then
+          echo "::error::Merge conflict with upstream. Resolve it locally (issues are disabled, see the job summary)."
+          exit 1
+        fi
+        existing=$(gh issue list -R "$GITHUB_REPOSITORY" --state open --search "\"$title\" in:title" --json number -q '.[0].number')
         if [ -z "$existing" ]; then
           gh issue create -R "$GITHUB_REPOSITORY" --title "$title" --body "$body"
         else
